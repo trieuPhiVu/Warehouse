@@ -41,6 +41,54 @@ public sealed class PurchaseOrder
         string number,
         Guid supplierId,
         IReadOnlyList<PurchaseOrderLineInput> lines,
-        IReadOnlyCollection<Article> knownArticles) =>
-        throw new NotImplementedException();
+        IReadOnlyCollection<Article> knownArticles)
+    {
+        // Collect every problem instead of returning on the first one (decision 2b).
+        var errors = new List<Error>();
+
+        if (string.IsNullOrWhiteSpace(number))
+        {
+            errors.Add(PurchaseOrderErrors.NumberRequired());
+        }
+
+        if (lines.Count == 0)
+        {
+            errors.Add(PurchaseOrderErrors.NoLines());
+        }
+
+        // One line per article (decision 1a), so S05 can compare receipt and order per article.
+        var duplicates = lines
+            .GroupBy(l => l.ArticleNumber, StringComparer.Ordinal)
+            .Where(g => g.Count() > 1);
+
+        foreach (var group in duplicates)
+        {
+            errors.Add(PurchaseOrderErrors.DuplicateArticle(group.Key));
+        }
+
+        // Ordinal: exact, culture-independent match; no trimming (decision 3a).
+        var articlesByNumber = knownArticles.ToDictionary(a => a.Number, StringComparer.Ordinal);
+        var order = new PurchaseOrder(Guid.NewGuid(), number, supplierId);
+
+        foreach (var line in lines)
+        {
+            if (line.Quantity <= 0)
+            {
+                errors.Add(PurchaseOrderErrors.InvalidQuantity(line.ArticleNumber, line.Quantity));
+            }
+
+            if (!articlesByNumber.TryGetValue(line.ArticleNumber, out var article))
+            {
+                errors.Add(PurchaseOrderErrors.UnknownArticle(line.ArticleNumber));
+                continue;
+            }
+
+            order._lines.Add(new PurchaseOrderLine(Guid.NewGuid(), article.Id, line.Quantity));
+        }
+
+        // The half-built order is thrown away on failure, so no caller ever sees an invalid one.
+        return errors.Count == 0
+            ? Result<PurchaseOrder>.Success(order)
+            : Result<PurchaseOrder>.Failure(errors);
+    }
 }
