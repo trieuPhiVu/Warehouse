@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+
 using Warehouse.Infrastructure.Persistence;
 
 namespace Warehouse.Infrastructure;

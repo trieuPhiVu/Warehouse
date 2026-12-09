@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+
 using Warehouse.Api.Health;
 using Warehouse.Infrastructure;
 using Warehouse.Infrastructure.Persistence;

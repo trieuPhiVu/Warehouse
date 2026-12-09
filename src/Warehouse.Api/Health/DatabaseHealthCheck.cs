@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+
 using Warehouse.Infrastructure.Persistence;
 
 namespace Warehouse.Api.Health;

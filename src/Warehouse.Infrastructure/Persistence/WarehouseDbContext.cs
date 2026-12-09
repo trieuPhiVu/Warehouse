@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+
 using Warehouse.Domain;
 
 namespace Warehouse.Infrastructure.Persistence;
