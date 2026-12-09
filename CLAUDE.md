@@ -34,7 +34,14 @@ Four projects under `src/`: Domain (no dependencies), Application (-> Domain), I
 - `stock_movements` is insert-only. Stock = sum of `quantity_delta` per (article, batch).
 - LLM sits behind `IDocumentExtractor` and `IIncidentAdvisor`; tests use fakes; LLM output is JSON validated against a schema by the backend. The AI only proposes; it never writes stock.
 - Test names: `Method_Condition_Expected`; Arrange, Act, Assert; tests are independent.
-- Commits: Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`, `refactor:`). Branches: `feature/...`, `fix/...`, `chore/...`. Squash merge after green CI.
+- Commits: written in English, following Conventional Commits 1.0: `type(scope): subject`.
+  - Types: `feat`, `fix`, `test`, `docs`, `refactor`, `chore`, `ci`, `build`, `perf`.
+  - Scope is optional, lowercase, and names the area (`domain`, `infra`, `api`, `db`, `docker`, `ci`), not the slice id.
+  - Subject: imperative mood ("add", not "added"), lowercase start, no trailing period, at most 72 characters.
+  - Body (optional, blank line after the subject): explain why, not what. Breaking changes use `!` or a `BREAKING CHANGE:` footer.
+  - One logical change per commit; the commit type must match the content (a failing test first is `test:`).
+  - Examples: `test(db): add failing migration test on empty PostgreSQL`, `feat(infra): add WarehouseDbContext with suppliers and articles`.
+- Branches: `feature/...`, `fix/...`, `chore/...`. Squash merge after green CI; the PR title follows the same commit format.
 - Config via appsettings and environment variables; no secrets in git; keep `.env.example` current. Structured logs (Serilog), no personal data.
 
 ## Commands
