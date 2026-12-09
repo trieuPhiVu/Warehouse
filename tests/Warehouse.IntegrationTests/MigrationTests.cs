@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+
 using Testcontainers.PostgreSql;
+
 using Warehouse.Domain;
 using Warehouse.Infrastructure.Persistence;
 

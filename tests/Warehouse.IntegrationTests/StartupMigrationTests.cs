@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+
 using Testcontainers.PostgreSql;
+
 using Warehouse.Infrastructure.Persistence;
 
 namespace Warehouse.IntegrationTests;
