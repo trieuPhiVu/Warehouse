@@ -19,11 +19,9 @@ public sealed class MigrationTests : IAsyncLifetime
     public async Task Migrate_EmptyDatabase_AppliesAllMigrations()
     {
         // Arrange: a brand-new container means an empty database.
-        var options = new DbContextOptionsBuilder<WarehouseDbContext>()
-            .UseNpgsql(_postgres.GetConnectionString())
-            .UseSnakeCaseNamingConvention()
-            .Options;
-        await using var db = new WarehouseDbContext(options);
+        var builder = new DbContextOptionsBuilder<WarehouseDbContext>();
+        builder.UseWarehouseNpgsql(_postgres.GetConnectionString());
+        await using var db = new WarehouseDbContext(builder.Options);
 
         // Act
         await db.Database.MigrateAsync();

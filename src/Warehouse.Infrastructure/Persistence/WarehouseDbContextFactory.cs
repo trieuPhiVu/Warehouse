@@ -9,11 +9,9 @@ internal sealed class WarehouseDbContextFactory : IDesignTimeDbContextFactory<Wa
 {
     public WarehouseDbContext CreateDbContext(string[] args)
     {
-        var options = new DbContextOptionsBuilder<WarehouseDbContext>()
-            .UseNpgsql("Host=localhost;Database=warehouse_design_time")
-            .UseSnakeCaseNamingConvention()
-            .Options;
+        var builder = new DbContextOptionsBuilder<WarehouseDbContext>();
+        builder.UseWarehouseNpgsql("Host=localhost;Database=warehouse_design_time");
 
-        return new WarehouseDbContext(options);
+        return new WarehouseDbContext(builder.Options);
     }
 }

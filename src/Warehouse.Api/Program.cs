@@ -1,13 +1,29 @@
+using Microsoft.EntityFrameworkCore;
+using Warehouse.Api.Health;
+using Warehouse.Infrastructure;
+using Warehouse.Infrastructure.Persistence;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
+var connectionString = builder.Configuration.GetConnectionString("Warehouse")
+    ?? throw new InvalidOperationException(
+        "Connection string 'Warehouse' is missing. Set ConnectionStrings__Warehouse.");
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+builder.Services.AddInfrastructure(connectionString);
+builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+// Demo convenience only (off by default, on in docker compose): with several Api
+// instances starting at once they would race to migrate. Production needs a separate job.
+if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+{
+    using var scope = app.Services.CreateScope();
+    await scope.ServiceProvider.GetRequiredService<WarehouseDbContext>().Database.MigrateAsync();
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -16,4 +32,9 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.MapHealthChecks("/health");
+
 app.Run();
+
+// Makes the generated Program class visible to WebApplicationFactory in the tests.
+public partial class Program;
