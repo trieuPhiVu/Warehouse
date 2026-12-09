@@ -8,8 +8,7 @@ namespace Warehouse.IntegrationTests;
 // would not run real migrations, constraints or transactions.
 public sealed class MigrationTests : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("postgres:16-alpine")
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:16-alpine")
         .Build();
 
     public Task InitializeAsync() => _postgres.StartAsync();
