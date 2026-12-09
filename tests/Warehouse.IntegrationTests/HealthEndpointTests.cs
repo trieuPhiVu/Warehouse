@@ -1,0 +1,52 @@
+using System.Net;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Testcontainers.PostgreSql;
+
+namespace Warehouse.IntegrationTests;
+
+// Boots the real Api in memory (WebApplicationFactory). Only the reachable case needs
+// a PostgreSQL container, so the container is started inside that test, not per class.
+public sealed class HealthEndpointTests
+{
+    [Fact]
+    public async Task GetHealth_DatabaseReachable_ReturnsOk()
+    {
+        // Arrange
+        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
+        await postgres.StartAsync();
+        await using var factory = ApiFactory.Create(postgres.GetConnectionString());
+        using var client = factory.CreateClient();
+
+        // Act
+        var response = await client.GetAsync("/health");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("Healthy", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task GetHealth_DatabaseUnreachable_ReturnsServiceUnavailable()
+    {
+        // Arrange: nothing listens on port 1, so CanConnectAsync() fails fast. No container needed.
+        await using var factory = ApiFactory.Create(
+            "Host=127.0.0.1;Port=1;Database=warehouse;Username=x;Password=x;Timeout=2");
+        using var client = factory.CreateClient();
+
+        // Act
+        var response = await client.GetAsync("/health");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.Equal("Unhealthy", await response.Content.ReadAsStringAsync());
+    }
+}
+
+internal static class ApiFactory
+{
+    public static WebApplicationFactory<Program> Create(
+        string connectionString, bool migrateOnStartup = false) =>
+        new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder
+            .UseSetting("ConnectionStrings:Warehouse", connectionString)
+            .UseSetting("Database:MigrateOnStartup", migrateOnStartup.ToString()));
+}
