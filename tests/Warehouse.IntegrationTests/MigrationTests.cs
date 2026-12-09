@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Testcontainers.PostgreSql;
+using Warehouse.Domain;
 using Warehouse.Infrastructure.Persistence;
 
 namespace Warehouse.IntegrationTests;
@@ -39,5 +40,35 @@ public sealed class MigrationTests : IAsyncLifetime
             .ToListAsync();
         Assert.Contains("suppliers", tables);
         Assert.Contains("articles", tables);
+    }
+
+    [Fact]
+    public async Task SaveAndRead_AfterMigration_RoundTripsArticleThroughSnakeCaseColumns()
+    {
+        // Arrange: migrated database. Reading and writing through EF uses the model's
+        // column names, so it fails if the naming convention is not applied.
+        var article = new Article { Id = Guid.NewGuid(), Number = "200101", Name = "Test article" };
+        await using (var writeDb = NewContext())
+        {
+            await writeDb.Database.MigrateAsync();
+
+            // Act
+            writeDb.Articles.Add(article);
+            await writeDb.SaveChangesAsync();
+        }
+
+        // Assert: read back with a fresh context so nothing comes from the change tracker.
+        await using var readDb = NewContext();
+        var saved = await readDb.Articles.AsNoTracking().SingleAsync();
+        Assert.Equal(article.Id, saved.Id);
+        Assert.Equal("200101", saved.Number);
+        Assert.Equal("Test article", saved.Name);
+    }
+
+    private WarehouseDbContext NewContext()
+    {
+        var builder = new DbContextOptionsBuilder<WarehouseDbContext>();
+        builder.UseWarehouseNpgsql(_postgres.GetConnectionString());
+        return new WarehouseDbContext(builder.Options);
     }
 }

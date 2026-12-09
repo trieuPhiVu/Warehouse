@@ -44,9 +44,15 @@ public sealed class HealthEndpointTests
 
 internal static class ApiFactory
 {
+    // migrateOnStartup null means "leave the setting unset", so tests can see the real default.
     public static WebApplicationFactory<Program> Create(
-        string connectionString, bool migrateOnStartup = false) =>
-        new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder
-            .UseSetting("ConnectionStrings:Warehouse", connectionString)
-            .UseSetting("Database:MigrateOnStartup", migrateOnStartup.ToString()));
+        string connectionString, bool? migrateOnStartup = null) =>
+        new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("ConnectionStrings:Warehouse", connectionString);
+            if (migrateOnStartup is { } flag)
+            {
+                builder.UseSetting("Database:MigrateOnStartup", flag.ToString());
+            }
+        });
 }

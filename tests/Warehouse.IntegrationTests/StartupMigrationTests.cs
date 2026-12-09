@@ -28,12 +28,12 @@ public sealed class StartupMigrationTests
     }
 
     [Fact]
-    public async Task Startup_MigrateOnStartupDisabled_LeavesDatabaseUntouched()
+    public async Task Startup_MigrateOnStartupNotSet_LeavesDatabaseUntouched()
     {
-        // Arrange: empty database, flag off (the default outside compose).
+        // Arrange: empty database and the flag NOT set at all, so this exercises the default.
         await using var postgres = new PostgreSqlBuilder("postgres:16-alpine").Build();
         await postgres.StartAsync();
-        await using var factory = ApiFactory.Create(postgres.GetConnectionString(), migrateOnStartup: false);
+        await using var factory = ApiFactory.Create(postgres.GetConnectionString());
 
         // Act
         using var client = factory.CreateClient();
