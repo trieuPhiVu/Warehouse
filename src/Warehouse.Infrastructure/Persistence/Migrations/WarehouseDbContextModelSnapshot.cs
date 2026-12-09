@@ -48,6 +48,38 @@ namespace Warehouse.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_articles_number");
 
                     b.ToTable("articles", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("22222222-0000-0000-0000-000000200101"),
+                            Name = "Naturjoghurt 500 g",
+                            Number = "200101"
+                        },
+                        new
+                        {
+                            Id = new Guid("22222222-0000-0000-0000-000000200102"),
+                            Name = "Vollmilch 1 l",
+                            Number = "200102"
+                        },
+                        new
+                        {
+                            Id = new Guid("22222222-0000-0000-0000-000000200301"),
+                            Name = "Butter 250 g",
+                            Number = "200301"
+                        },
+                        new
+                        {
+                            Id = new Guid("22222222-0000-0000-0000-000000200201"),
+                            Name = "Weizenmehl Type 405, 1 kg",
+                            Number = "200201"
+                        },
+                        new
+                        {
+                            Id = new Guid("22222222-0000-0000-0000-000000200202"),
+                            Name = "Haferflocken 500 g",
+                            Number = "200202"
+                        });
                 });
 
             modelBuilder.Entity("Warehouse.Domain.Supplier", b =>
@@ -66,6 +98,18 @@ namespace Warehouse.Infrastructure.Persistence.Migrations
                         .HasName("pk_suppliers");
 
                     b.ToTable("suppliers", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("11111111-0000-0000-0000-000000000001"),
+                            Name = "Molkerei Weidenhof GmbH"
+                        },
+                        new
+                        {
+                            Id = new Guid("11111111-0000-0000-0000-000000000002"),
+                            Name = "Mühle Rheintal GmbH"
+                        });
                 });
 #pragma warning restore 612, 618
         }
