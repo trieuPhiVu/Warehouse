@@ -43,11 +43,36 @@ public sealed class MigrationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Migrate_EmptyDatabase_SeedsSampleSuppliersAndArticles()
+    {
+        // Arrange
+        await using var db = NewContext();
+
+        // Act
+        await db.Database.MigrateAsync();
+
+        // Assert: the fake sample data from Domain-Lebensmittel.md.
+        var suppliers = await db.Suppliers.AsNoTracking().Select(s => s.Name).ToListAsync();
+        Assert.Equivalent(new[] { "Molkerei Weidenhof GmbH", "Mühle Rheintal GmbH" }, suppliers);
+
+        var articles = await db.Articles.AsNoTracking()
+            .ToDictionaryAsync(a => a.Number, a => a.Name);
+        Assert.Equivalent(new Dictionary<string, string>
+        {
+            ["200101"] = "Naturjoghurt 500 g",
+            ["200102"] = "Vollmilch 1 l",
+            ["200301"] = "Butter 250 g",
+            ["200201"] = "Weizenmehl Type 405, 1 kg",
+            ["200202"] = "Haferflocken 500 g",
+        }, articles);
+    }
+
+    [Fact]
     public async Task SaveAndRead_AfterMigration_RoundTripsArticleThroughSnakeCaseColumns()
     {
         // Arrange: migrated database. Reading and writing through EF uses the model's
         // column names, so it fails if the naming convention is not applied.
-        var article = new Article { Id = Guid.NewGuid(), Number = "200101", Name = "Test article" };
+        var article = new Article { Id = Guid.NewGuid(), Number = "900001", Name = "Test article" };
         await using (var writeDb = NewContext())
         {
             await writeDb.Database.MigrateAsync();
@@ -59,9 +84,9 @@ public sealed class MigrationTests : IAsyncLifetime
 
         // Assert: read back with a fresh context so nothing comes from the change tracker.
         await using var readDb = NewContext();
-        var saved = await readDb.Articles.AsNoTracking().SingleAsync();
+        var saved = await readDb.Articles.AsNoTracking().SingleAsync(a => a.Id == article.Id);
         Assert.Equal(article.Id, saved.Id);
-        Assert.Equal("200101", saved.Number);
+        Assert.Equal("900001", saved.Number);
         Assert.Equal("Test article", saved.Name);
     }
 
