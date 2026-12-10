@@ -14,7 +14,7 @@ internal sealed class PurchaseOrderConfiguration : IEntityTypeConfiguration<Purc
         builder.HasKey(o => o.Id);
         // Domain creates the Guid itself, so EF must not expect the database to do it.
         builder.Property(o => o.Id).ValueGeneratedNever();
-        builder.Property(o => o.Number).HasMaxLength(20).IsRequired();
+        builder.Property(o => o.Number).HasMaxLength(PurchaseOrder.NumberMaxLength).IsRequired();
         builder.Property(o => o.CreatedAt).IsRequired();
         // Last line of defence when two requests create the same number at once.
         builder.HasIndex(o => o.Number).IsUnique();

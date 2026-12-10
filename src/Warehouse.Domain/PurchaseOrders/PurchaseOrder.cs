@@ -21,6 +21,9 @@ public sealed class PurchaseOrderLine
 
 public sealed class PurchaseOrder
 {
+    // Also used by the EF mapping, so rule and column cannot drift apart.
+    public const int NumberMaxLength = 20;
+
     private readonly List<PurchaseOrderLine> _lines = [];
 
     private PurchaseOrder(Guid id, string number, Guid supplierId, DateTimeOffset createdAt)
@@ -53,6 +56,10 @@ public sealed class PurchaseOrder
         if (string.IsNullOrWhiteSpace(number))
         {
             errors.Add(PurchaseOrderErrors.NumberRequired());
+        }
+        else if (number.Length > NumberMaxLength)
+        {
+            errors.Add(PurchaseOrderErrors.NumberTooLong(NumberMaxLength));
         }
 
         if (lines.Count == 0)
