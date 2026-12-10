@@ -21,7 +21,7 @@ If the vault and this repo disagree, the vault wins for scope, rules and progres
 - Test first: write the failing tests from the slice's acceptance criteria, show them to me, then implement until green. Never change a test just to make it pass; if a test is wrong, say why and ask.
 - Do not add a library or change a decided technology (EF Core, RabbitMQ, Testcontainers, PostgreSQL) without asking.
 - Do not edit the vault's slice `status` or any plan file unless I ask. Propose the change in your reply instead.
-- If the slice needs a decision that is open in `Decision-Log.md` (ADR-004, LLM provider, embedding model, project name), stop and ask me.
+- If the slice needs a decision that is open in `Decision-Log.md` (LLM provider, embedding model, project name), stop and ask me.
 - I must be able to explain every line. Keep changes small (under about 400 changed lines), explain non-obvious choices briefly, and point out anything I should be able to say in an interview (why Serializable, why outbox, why RabbitMQ).
 
 ## Architecture
