@@ -5,6 +5,7 @@ namespace Warehouse.Domain.PurchaseOrders;
 public static class PurchaseOrderErrors
 {
     public const string NumberRequiredCode = "PurchaseOrder.NumberRequired";
+    public const string NumberTooLongCode = "PurchaseOrder.NumberTooLong";
     public const string NoLinesCode = "PurchaseOrder.NoLines";
     public const string InvalidQuantityCode = "PurchaseOrder.InvalidQuantity";
     public const string UnknownArticleCode = "PurchaseOrder.UnknownArticle";
@@ -12,6 +13,9 @@ public static class PurchaseOrderErrors
 
     public static Error NumberRequired() =>
         new(NumberRequiredCode, "The order number is required.");
+
+    public static Error NumberTooLong(int maxLength) =>
+        new(NumberTooLongCode, $"The order number must not be longer than {maxLength} characters.");
 
     public static Error NoLines() =>
         new(NoLinesCode, "An order needs at least one line.");

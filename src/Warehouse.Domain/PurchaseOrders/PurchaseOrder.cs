@@ -21,27 +21,34 @@ public sealed class PurchaseOrderLine
 
 public sealed class PurchaseOrder
 {
+    // Also used by the EF mapping, so rule and column cannot drift apart.
+    public const int NumberMaxLength = 20;
+
     private readonly List<PurchaseOrderLine> _lines = [];
 
-    private PurchaseOrder(Guid id, string number, Guid supplierId)
+    private PurchaseOrder(Guid id, string number, Guid supplierId, DateTimeOffset createdAt)
     {
         Id = id;
         Number = number;
         SupplierId = supplierId;
+        CreatedAt = createdAt;
     }
 
     public Guid Id { get; private set; }
     public string Number { get; private set; }
     public Guid SupplierId { get; private set; }
+    public DateTimeOffset CreatedAt { get; private set; }
     public IReadOnlyList<PurchaseOrderLine> Lines => _lines;
 
     // The only way to get a PurchaseOrder: it is valid or it does not exist.
     // knownArticles is the article catalogue, loaded by the caller; Domain never touches the database.
+    // createdAt comes from the caller too (TimeProvider in Application), so Domain needs no clock.
     public static Result<PurchaseOrder> Create(
         string number,
         Guid supplierId,
         IReadOnlyList<PurchaseOrderLineInput> lines,
-        IReadOnlyCollection<Article> knownArticles)
+        IReadOnlyCollection<Article> knownArticles,
+        DateTimeOffset createdAt)
     {
         // Collect every problem instead of returning on the first one (decision 2b).
         var errors = new List<Error>();
@@ -49,6 +56,10 @@ public sealed class PurchaseOrder
         if (string.IsNullOrWhiteSpace(number))
         {
             errors.Add(PurchaseOrderErrors.NumberRequired());
+        }
+        else if (number.Length > NumberMaxLength)
+        {
+            errors.Add(PurchaseOrderErrors.NumberTooLong(NumberMaxLength));
         }
 
         if (lines.Count == 0)
@@ -68,7 +79,7 @@ public sealed class PurchaseOrder
 
         // Ordinal: exact, culture-independent match; no trimming (decision 3a).
         var articlesByNumber = knownArticles.ToDictionary(a => a.Number, StringComparer.Ordinal);
-        var order = new PurchaseOrder(Guid.NewGuid(), number, supplierId);
+        var order = new PurchaseOrder(Guid.NewGuid(), number, supplierId, createdAt);
 
         foreach (var line in lines)
         {

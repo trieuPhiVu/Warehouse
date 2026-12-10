@@ -13,6 +13,9 @@ public class PurchaseOrderCreateTests
 
     private static readonly IReadOnlyCollection<Article> Catalogue = [Joghurt, Milch, Butter];
 
+    // Fixed time for tests that do not check creation time; only the argument list needs it.
+    private static readonly DateTimeOffset CreatedAt = new(2026, 12, 10, 8, 0, 0, TimeSpan.Zero);
+
     // A1: sample order 4500012345 from Domain-Lebensmittel.md
     [Fact]
     public void Create_ValidLines_ReturnsOrderWithLines()
@@ -26,7 +29,7 @@ public class PurchaseOrderCreateTests
         ];
 
         // Act
-        var result = PurchaseOrder.Create("4500012345", WeidenhofId, lines, Catalogue);
+        var result = PurchaseOrder.Create("4500012345", WeidenhofId, lines, Catalogue, CreatedAt);
 
         // Assert
         Assert.True(result.IsSuccess);
@@ -40,11 +43,26 @@ public class PurchaseOrderCreateTests
             l => { Assert.Equal(Butter.Id, l.ArticleId); Assert.Equal(50, l.QuantityOrdered); });
     }
 
+    // S04: created_at column (Week-1-Spec); the caller passes the time, so Domain needs no clock
+    [Fact]
+    public void Create_ValidInput_SetsCreatedAt()
+    {
+        // Arrange
+        var createdAt = new DateTimeOffset(2026, 12, 10, 8, 30, 0, TimeSpan.Zero);
+
+        // Act
+        var result = PurchaseOrder.Create("4500012345", WeidenhofId, [new("200101", 200)], Catalogue, createdAt);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.Equal(createdAt, result.Value.CreatedAt);
+    }
+
     // A2
     [Fact]
     public void Create_NoLines_ReturnsNoLinesError()
     {
-        var result = PurchaseOrder.Create("4500012345", WeidenhofId, [], Catalogue);
+        var result = PurchaseOrder.Create("4500012345", WeidenhofId, [], Catalogue, CreatedAt);
 
         Assert.True(result.IsFailure);
         Assert.Contains(result.Errors, e => e.Code == PurchaseOrderErrors.NoLinesCode);
@@ -56,7 +74,7 @@ public class PurchaseOrderCreateTests
     [InlineData(-5)]
     public void Create_NonPositiveQuantity_ReturnsInvalidQuantityError(int quantity)
     {
-        var result = PurchaseOrder.Create("4500012345", WeidenhofId, [new("200101", quantity)], Catalogue);
+        var result = PurchaseOrder.Create("4500012345", WeidenhofId, [new("200101", quantity)], Catalogue, CreatedAt);
 
         Assert.True(result.IsFailure);
         var error = Assert.Single(result.Errors);
@@ -67,7 +85,7 @@ public class PurchaseOrderCreateTests
     [Fact]
     public void Create_QuantityOne_ReturnsSuccess()
     {
-        var result = PurchaseOrder.Create("4500012345", WeidenhofId, [new("200101", 1)], Catalogue);
+        var result = PurchaseOrder.Create("4500012345", WeidenhofId, [new("200101", 1)], Catalogue, CreatedAt);
 
         Assert.True(result.IsSuccess);
         Assert.Equal(1, Assert.Single(result.Value.Lines).QuantityOrdered);
@@ -77,7 +95,7 @@ public class PurchaseOrderCreateTests
     [Fact]
     public void Create_UnknownArticle_ReturnsUnknownArticleErrorNamingTheNumber()
     {
-        var result = PurchaseOrder.Create("4500012345", WeidenhofId, [new("999001", 30)], Catalogue);
+        var result = PurchaseOrder.Create("4500012345", WeidenhofId, [new("999001", 30)], Catalogue, CreatedAt);
 
         Assert.True(result.IsFailure);
         var error = Assert.Single(result.Errors);
@@ -89,7 +107,7 @@ public class PurchaseOrderCreateTests
     [Fact]
     public void Create_ArticleNumberWithSurroundingSpaces_ReturnsUnknownArticleError()
     {
-        var result = PurchaseOrder.Create("4500012345", WeidenhofId, [new(" 200101 ", 10)], Catalogue);
+        var result = PurchaseOrder.Create("4500012345", WeidenhofId, [new(" 200101 ", 10)], Catalogue, CreatedAt);
 
         Assert.True(result.IsFailure);
         Assert.Equal(PurchaseOrderErrors.UnknownArticleCode, Assert.Single(result.Errors).Code);
@@ -101,7 +119,7 @@ public class PurchaseOrderCreateTests
     {
         PurchaseOrderLineInput[] lines = [new("200101", 200), new("200102", 0), new("200301", 50)];
 
-        var result = PurchaseOrder.Create("4500012345", WeidenhofId, lines, Catalogue);
+        var result = PurchaseOrder.Create("4500012345", WeidenhofId, lines, Catalogue, CreatedAt);
 
         Assert.True(result.IsFailure);
         Assert.Equal(PurchaseOrderErrors.InvalidQuantityCode, Assert.Single(result.Errors).Code);
@@ -113,10 +131,26 @@ public class PurchaseOrderCreateTests
     [InlineData("   ")]
     public void Create_BlankNumber_ReturnsNumberRequiredError(string number)
     {
-        var result = PurchaseOrder.Create(number, WeidenhofId, [new("200101", 200)], Catalogue);
+        var result = PurchaseOrder.Create(number, WeidenhofId, [new("200101", 200)], Catalogue, CreatedAt);
 
         Assert.True(result.IsFailure);
         Assert.Equal(PurchaseOrderErrors.NumberRequiredCode, Assert.Single(result.Errors).Code);
+    }
+
+    // S04: the column holds 20 characters, so the rule lives here and is reported with the others
+    [Theory]
+    [InlineData(20, true)]
+    [InlineData(21, false)]
+    public void Create_NumberLength_AcceptsUpToTwentyCharacters(int length, bool valid)
+    {
+        var result = PurchaseOrder.Create(
+            new string('4', length), WeidenhofId, [new("200101", 200)], Catalogue, CreatedAt);
+
+        Assert.Equal(valid, result.IsSuccess);
+        if (!valid)
+        {
+            Assert.Equal(PurchaseOrderErrors.NumberTooLongCode, Assert.Single(result.Errors).Code);
+        }
     }
 
     // Decision 1a: one line per article, so S05 can compare receipt and order per article
@@ -125,7 +159,7 @@ public class PurchaseOrderCreateTests
     {
         PurchaseOrderLineInput[] lines = [new("200101", 100), new("200101", 50)];
 
-        var result = PurchaseOrder.Create("4500012345", WeidenhofId, lines, Catalogue);
+        var result = PurchaseOrder.Create("4500012345", WeidenhofId, lines, Catalogue, CreatedAt);
 
         Assert.True(result.IsFailure);
         var error = Assert.Single(result.Errors);
@@ -139,7 +173,7 @@ public class PurchaseOrderCreateTests
     {
         PurchaseOrderLineInput[] lines = [new("200101", 0), new("999001", 30)];
 
-        var result = PurchaseOrder.Create("", WeidenhofId, lines, Catalogue);
+        var result = PurchaseOrder.Create("", WeidenhofId, lines, Catalogue, CreatedAt);
 
         Assert.True(result.IsFailure);
         // Order() on both sides: the test checks which errors, not in what order they come.
