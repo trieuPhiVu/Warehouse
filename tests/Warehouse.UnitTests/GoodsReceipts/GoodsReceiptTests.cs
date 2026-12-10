@@ -101,6 +101,20 @@ public class GoodsReceiptTests
         AssertSingleError(GoodsReceiptErrors.BatchRequiredCode, result);
     }
 
+    [Theory]
+    [InlineData(20, true)]
+    [InlineData(21, false)]
+    public void Create_BatchNumberLength_AcceptsUpToTwentyCharacters(int length, bool valid)
+    {
+        var result = Create(Line("200101", 120, new string('J', length), January));
+
+        Assert.Equal(valid, result.IsSuccess);
+        if (!valid)
+        {
+            AssertSingleError(GoodsReceiptErrors.BatchTooLongCode, result);
+        }
+    }
+
     [Fact]
     public void Create_MissingBestBeforeDate_ReturnsBestBeforeDateRequiredError()
     {
