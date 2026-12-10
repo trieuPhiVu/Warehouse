@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 
 using Warehouse.Api.Health;
+using Warehouse.Api.PurchaseOrders;
+using Warehouse.Application;
 using Warehouse.Infrastructure;
 using Warehouse.Infrastructure.Persistence;
 
@@ -12,6 +14,7 @@ var connectionString = builder.Configuration.GetConnectionString("Warehouse")
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+builder.Services.AddApplication();
 builder.Services.AddInfrastructure(connectionString);
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
@@ -32,6 +35,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapHealthChecks("/health");
+app.MapPurchaseOrderEndpoints();
 
 app.Run();
 
