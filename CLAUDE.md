@@ -4,7 +4,7 @@
 
 ## Where the plan lives (single source of truth)
 The plan, specs and progress are in the Obsidian vault, NOT in this repo:
-`../Wareneingang-Copilot-Vault` (adjust the path if the vault is elsewhere; start Claude Code with `--add-dir ../Wareneingang-Copilot-Vault` or run `/add-dir`).
+`../../Wareneingang-Copilot-Vault` (adjust the path if the vault is elsewhere; start Claude Code with `--add-dir ../../Wareneingang-Copilot-Vault` or run `/add-dir`).
 
 Read before you work, in this order, and only what the task needs:
 1. `10-Projects/Wareneingang-Copilot/Slices/<ID>.md`: the slice I name (acceptance criteria, required tests). This is the task.
