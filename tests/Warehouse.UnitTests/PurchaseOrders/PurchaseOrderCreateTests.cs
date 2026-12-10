@@ -40,6 +40,21 @@ public class PurchaseOrderCreateTests
             l => { Assert.Equal(Butter.Id, l.ArticleId); Assert.Equal(50, l.QuantityOrdered); });
     }
 
+    // S04: created_at column (Week-1-Spec); the caller passes the time, so Domain needs no clock
+    [Fact]
+    public void Create_ValidInput_SetsCreatedAt()
+    {
+        // Arrange
+        var createdAt = new DateTimeOffset(2026, 12, 10, 8, 30, 0, TimeSpan.Zero);
+
+        // Act
+        var result = PurchaseOrder.Create("4500012345", WeidenhofId, [new("200101", 200)], Catalogue, createdAt);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.Equal(createdAt, result.Value.CreatedAt);
+    }
+
     // A2
     [Fact]
     public void Create_NoLines_ReturnsNoLinesError()
