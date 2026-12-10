@@ -1,11 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 
+using Warehouse.Application;
 using Warehouse.Domain;
 using Warehouse.Domain.PurchaseOrders;
 
 namespace Warehouse.Infrastructure.Persistence;
 
-public class WarehouseDbContext(DbContextOptions<WarehouseDbContext> options) : DbContext(options)
+public class WarehouseDbContext(DbContextOptions<WarehouseDbContext> options) : DbContext(options), IApplicationDbContext
 {
     public DbSet<Supplier> Suppliers => Set<Supplier>();
     public DbSet<Article> Articles => Set<Article>();
