@@ -137,6 +137,22 @@ public class PurchaseOrderCreateTests
         Assert.Equal(PurchaseOrderErrors.NumberRequiredCode, Assert.Single(result.Errors).Code);
     }
 
+    // S04: the column holds 20 characters, so the rule lives here and is reported with the others
+    [Theory]
+    [InlineData(20, true)]
+    [InlineData(21, false)]
+    public void Create_NumberLength_AcceptsUpToTwentyCharacters(int length, bool valid)
+    {
+        var result = PurchaseOrder.Create(
+            new string('4', length), WeidenhofId, [new("200101", 200)], Catalogue, CreatedAt);
+
+        Assert.Equal(valid, result.IsSuccess);
+        if (!valid)
+        {
+            Assert.Equal(PurchaseOrderErrors.NumberTooLongCode, Assert.Single(result.Errors).Code);
+        }
+    }
+
     // Decision 1a: one line per article, so S05 can compare receipt and order per article
     [Fact]
     public void Create_SameArticleOnTwoLines_ReturnsDuplicateArticleError()
