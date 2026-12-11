@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Warehouse.Api.GoodsReceipts;
 using Warehouse.Api.Health;
 using Warehouse.Api.PurchaseOrders;
+using Warehouse.Api.Stock;
 using Warehouse.Application;
 using Warehouse.Infrastructure;
 using Warehouse.Infrastructure.Persistence;
@@ -38,6 +39,7 @@ if (app.Environment.IsDevelopment())
 app.MapHealthChecks("/health");
 app.MapPurchaseOrderEndpoints();
 app.MapGoodsReceiptEndpoints();
+app.MapStockEndpoints();
 
 app.Run();
 
