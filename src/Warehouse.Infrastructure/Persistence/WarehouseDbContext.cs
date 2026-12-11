@@ -1,4 +1,7 @@
+using System.Data;
+
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 using Warehouse.Application;
 using Warehouse.Domain;
@@ -15,6 +18,9 @@ public class WarehouseDbContext(DbContextOptions<WarehouseDbContext> options) : 
     public DbSet<PurchaseOrder> PurchaseOrders => Set<PurchaseOrder>();
     public DbSet<GoodsReceipt> GoodsReceipts => Set<GoodsReceipt>();
     public DbSet<StockMovement> StockMovements => Set<StockMovement>();
+
+    public Task<IDbContextTransaction> BeginSerializableTransactionAsync(CancellationToken cancellationToken) =>
+        Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
 
     // The two overloads every other SaveChanges call ends up in.
     public override int SaveChanges(bool acceptAllChangesOnSuccess)

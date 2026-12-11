@@ -1,7 +1,10 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 using Warehouse.Domain;
+using Warehouse.Domain.GoodsReceipts;
 using Warehouse.Domain.PurchaseOrders;
+using Warehouse.Domain.Stock;
 
 namespace Warehouse.Application;
 
@@ -12,6 +15,12 @@ public interface IApplicationDbContext
     DbSet<Supplier> Suppliers { get; }
     DbSet<Article> Articles { get; }
     DbSet<PurchaseOrder> PurchaseOrders { get; }
+    DbSet<GoodsReceipt> GoodsReceipts { get; }
+    DbSet<StockMovement> StockMovements { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+
+    // Isolation levels live in the relational EF package, which Application does not
+    // reference, so the interface names the one level the use cases need.
+    Task<IDbContextTransaction> BeginSerializableTransactionAsync(CancellationToken cancellationToken);
 }

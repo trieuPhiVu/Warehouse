@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 
+using Warehouse.Api.GoodsReceipts;
 using Warehouse.Api.Health;
 using Warehouse.Api.PurchaseOrders;
 using Warehouse.Application;
@@ -36,6 +37,7 @@ if (app.Environment.IsDevelopment())
 
 app.MapHealthChecks("/health");
 app.MapPurchaseOrderEndpoints();
+app.MapGoodsReceiptEndpoints();
 
 app.Run();
 
