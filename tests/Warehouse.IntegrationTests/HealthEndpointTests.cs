@@ -1,6 +1,8 @@
 using System.Net;
 
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using Testcontainers.PostgreSql;
 
@@ -48,13 +50,23 @@ internal static class ApiFactory
 {
     // migrateOnStartup null means "leave the setting unset", so tests can see the real default.
     public static WebApplicationFactory<Program> Create(
-        string connectionString, bool? migrateOnStartup = null) =>
+        string connectionString, bool? migrateOnStartup = null, TimeProvider? clock = null) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseSetting("ConnectionStrings:Warehouse", connectionString);
             if (migrateOnStartup is { } flag)
             {
                 builder.UseSetting("Database:MigrateOnStartup", flag.ToString());
+            }
+
+            // A test clock replaces the system clock, so "today" can be set.
+            if (clock is not null)
+            {
+                builder.ConfigureServices(services =>
+                {
+                    services.RemoveAll<TimeProvider>();
+                    services.AddSingleton(clock);
+                });
             }
         });
 }
