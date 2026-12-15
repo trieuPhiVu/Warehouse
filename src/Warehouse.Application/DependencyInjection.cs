@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Warehouse.Application.GoodsReceipts;
 using Warehouse.Application.PurchaseOrders;
+using Warehouse.Application.Stock;
 
 namespace Warehouse.Application;
 
@@ -14,6 +15,8 @@ public static class DependencyInjection
         services.AddScoped<GetPurchaseOrderHandler>();
         services.AddScoped<CreateGoodsReceiptHandler>();
         services.AddScoped<BookGoodsReceiptHandler>();
+        services.AddScoped<GetStockOverviewHandler>();
+        services.AddScoped<GetStockMovementsHandler>();
 
         return services;
     }
