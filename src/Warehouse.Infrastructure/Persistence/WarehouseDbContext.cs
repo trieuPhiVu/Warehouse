@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 
 using Warehouse.Application;
 using Warehouse.Domain;
+using Warehouse.Domain.GoodsIssues;
 using Warehouse.Domain.GoodsReceipts;
 using Warehouse.Domain.PurchaseOrders;
 using Warehouse.Domain.Stock;
@@ -17,6 +18,7 @@ public class WarehouseDbContext(DbContextOptions<WarehouseDbContext> options) : 
     public DbSet<Article> Articles => Set<Article>();
     public DbSet<PurchaseOrder> PurchaseOrders => Set<PurchaseOrder>();
     public DbSet<GoodsReceipt> GoodsReceipts => Set<GoodsReceipt>();
+    public DbSet<GoodsIssue> GoodsIssues => Set<GoodsIssue>();
     public DbSet<StockMovement> StockMovements => Set<StockMovement>();
 
     public Task<IDbContextTransaction> BeginSerializableTransactionAsync(CancellationToken cancellationToken) =>

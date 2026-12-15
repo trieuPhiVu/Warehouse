@@ -27,10 +27,13 @@ public abstract class StockEndpointTestBase : IAsyncLifetime
 
     protected HttpClient Client { get; private set; } = null!;
 
+    // "Today" for the Api under test; tests move it to expire batches.
+    protected TestClock Clock { get; } = new();
+
     public async Task InitializeAsync()
     {
         await _postgres.StartAsync();
-        _factory = ApiFactory.Create(_postgres.GetConnectionString(), migrateOnStartup: true);
+        _factory = ApiFactory.Create(_postgres.GetConnectionString(), migrateOnStartup: true, clock: Clock);
         Client = _factory.CreateClient();
     }
 
@@ -62,6 +65,21 @@ public abstract class StockEndpointTestBase : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
 
         return id;
+    }
+
+    protected static object IssueLine(string article, int quantity) => new { articleNumber = article, quantity };
+
+    protected Task<HttpResponseMessage> IssueAsync(string customer, params object[] lines) =>
+        Client.PostAsJsonAsync("/goods-issues", new { customerName = customer, lines });
+
+    // One number from the database, for checks the API does not expose. The SQL is written
+    // by the tests themselves and must name the column "Value".
+    protected async Task<int> ScalarAsync(string sql)
+    {
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<WarehouseDbContext>();
+
+        return await db.Database.SqlQueryRaw<int>(sql).SingleAsync();
     }
 
     // receiptId must be a receipt without a movement for this article and batch (unique index).

@@ -136,7 +136,7 @@ public sealed class GoodsReceipt
         Status = GoodsReceiptStatus.Booked;
         BookedAt = bookedAt;
         var movements = _lines.Select(line =>
-            new StockMovement(Guid.NewGuid(), line.ArticleId, line.BatchNumber,
+            StockMovement.ForReceipt(Guid.NewGuid(), line.ArticleId, line.BatchNumber,
                 line.BestBeforeDate, line.QuantityReceived, Id, bookedAt)).ToList();
         return Result<IReadOnlyList<StockMovement>>.Success(movements);
     }

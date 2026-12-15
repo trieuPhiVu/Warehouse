@@ -1,5 +1,8 @@
+using System.Text.Json.Serialization;
+
 using Microsoft.EntityFrameworkCore;
 
+using Warehouse.Api.GoodsIssues;
 using Warehouse.Api.GoodsReceipts;
 using Warehouse.Api.Health;
 using Warehouse.Api.PurchaseOrders;
@@ -14,6 +17,9 @@ var connectionString = builder.Configuration.GetConnectionString("Warehouse")
     ?? throw new InvalidOperationException(
         "Connection string 'Warehouse' is missing. Set ConnectionStrings__Warehouse.");
 
+// Enums go over the wire as text ("Receipt", "Issue"), not as numbers.
+builder.Services.ConfigureHttpJsonOptions(
+    options => options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddApplication();
@@ -39,6 +45,7 @@ if (app.Environment.IsDevelopment())
 app.MapHealthChecks("/health");
 app.MapPurchaseOrderEndpoints();
 app.MapGoodsReceiptEndpoints();
+app.MapGoodsIssueEndpoints();
 app.MapStockEndpoints();
 
 app.Run();

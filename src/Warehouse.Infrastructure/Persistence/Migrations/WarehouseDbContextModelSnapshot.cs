@@ -82,6 +82,71 @@ namespace Warehouse.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Warehouse.Domain.GoodsIssues.GoodsIssue", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CustomerName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("customer_name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_goods_issues");
+
+                    b.ToTable("goods_issues", (string)null);
+                });
+
+            modelBuilder.Entity("Warehouse.Domain.GoodsIssues.GoodsIssueLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ArticleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("article_id");
+
+                    b.Property<string>("BatchNumber")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("batch_number");
+
+                    b.Property<DateOnly>("BestBeforeDate")
+                        .HasColumnType("date")
+                        .HasColumnName("best_before_date");
+
+                    b.Property<Guid>("IssueId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("issue_id");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.HasKey("Id")
+                        .HasName("pk_goods_issue_lines");
+
+                    b.HasIndex("ArticleId")
+                        .HasDatabaseName("ix_goods_issue_lines_article_id");
+
+                    b.HasIndex("IssueId")
+                        .HasDatabaseName("ix_goods_issue_lines_issue_id");
+
+                    b.ToTable("goods_issue_lines", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_goods_issue_lines_quantity", "quantity > 0");
+                        });
+                });
+
             modelBuilder.Entity("Warehouse.Domain.GoodsReceipts.GoodsReceipt", b =>
                 {
                     b.Property<Guid>("Id")
@@ -248,13 +313,25 @@ namespace Warehouse.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<Guid?>("IssueId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("issue_id");
+
                     b.Property<int>("QuantityDelta")
                         .HasColumnType("integer")
                         .HasColumnName("quantity_delta");
 
-                    b.Property<Guid>("ReceiptId")
+                    b.Property<Guid?>("ReceiptId")
                         .HasColumnType("uuid")
                         .HasColumnName("receipt_id");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasDefaultValue("Receipt")
+                        .HasColumnName("type");
 
                     b.HasKey("Id")
                         .HasName("pk_stock_movements");
@@ -262,11 +339,18 @@ namespace Warehouse.Infrastructure.Persistence.Migrations
                     b.HasIndex("ArticleId")
                         .HasDatabaseName("ix_stock_movements_article_id");
 
+                    b.HasIndex("IssueId", "ArticleId", "BatchNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_stock_movements_issue_id_article_id_batch_number");
+
                     b.HasIndex("ReceiptId", "ArticleId", "BatchNumber")
                         .IsUnique()
                         .HasDatabaseName("ix_stock_movements_receipt_id_article_id_batch_number");
 
-                    b.ToTable("stock_movements", (string)null);
+                    b.ToTable("stock_movements", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_stock_movements_one_source", "(type = 'Receipt' AND receipt_id IS NOT NULL AND issue_id IS NULL) OR (type = 'Issue' AND issue_id IS NOT NULL AND receipt_id IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("Warehouse.Domain.Supplier", b =>
@@ -297,6 +381,23 @@ namespace Warehouse.Infrastructure.Persistence.Migrations
                             Id = new Guid("11111111-0000-0000-0000-000000000002"),
                             Name = "Mühle Rheintal GmbH"
                         });
+                });
+
+            modelBuilder.Entity("Warehouse.Domain.GoodsIssues.GoodsIssueLine", b =>
+                {
+                    b.HasOne("Warehouse.Domain.Article", null)
+                        .WithMany()
+                        .HasForeignKey("ArticleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_goods_issue_lines_articles_article_id");
+
+                    b.HasOne("Warehouse.Domain.GoodsIssues.GoodsIssue", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("IssueId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_goods_issue_lines_goods_issues_issue_id");
                 });
 
             modelBuilder.Entity("Warehouse.Domain.GoodsReceipts.GoodsReceipt", b =>
@@ -362,12 +463,22 @@ namespace Warehouse.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_stock_movements_articles_article_id");
 
+                    b.HasOne("Warehouse.Domain.GoodsIssues.GoodsIssue", null)
+                        .WithMany()
+                        .HasForeignKey("IssueId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_stock_movements_goods_issues_issue_id");
+
                     b.HasOne("Warehouse.Domain.GoodsReceipts.GoodsReceipt", null)
                         .WithMany()
                         .HasForeignKey("ReceiptId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
                         .HasConstraintName("fk_stock_movements_goods_receipts_receipt_id");
+                });
+
+            modelBuilder.Entity("Warehouse.Domain.GoodsIssues.GoodsIssue", b =>
+                {
+                    b.Navigation("Lines");
                 });
 
             modelBuilder.Entity("Warehouse.Domain.GoodsReceipts.GoodsReceipt", b =>
