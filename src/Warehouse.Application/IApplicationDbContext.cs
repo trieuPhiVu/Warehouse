@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 
 using Warehouse.Domain;
+using Warehouse.Domain.GoodsIssues;
 using Warehouse.Domain.GoodsReceipts;
 using Warehouse.Domain.PurchaseOrders;
 using Warehouse.Domain.Stock;
@@ -16,6 +17,7 @@ public interface IApplicationDbContext
     DbSet<Article> Articles { get; }
     DbSet<PurchaseOrder> PurchaseOrders { get; }
     DbSet<GoodsReceipt> GoodsReceipts { get; }
+    DbSet<GoodsIssue> GoodsIssues { get; }
     DbSet<StockMovement> StockMovements { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

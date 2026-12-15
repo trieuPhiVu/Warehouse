@@ -1,14 +1,18 @@
 using Microsoft.EntityFrameworkCore;
 
 using Warehouse.Domain.Common;
+using Warehouse.Domain.Stock;
 
 namespace Warehouse.Application.Stock;
 
+// Exactly one of ReceiptId and IssueId is set, as Type says (ADR-005).
 public sealed record StockMovementDto(
+    StockMovementType Type,
     string BatchNumber,
     DateOnly BestBeforeDate,
     int QuantityDelta,
-    Guid ReceiptId,
+    Guid? ReceiptId,
+    Guid? IssueId,
     DateTimeOffset CreatedAt);
 
 public sealed class GetStockMovementsHandler(IApplicationDbContext db)
@@ -35,7 +39,8 @@ public sealed class GetStockMovementsHandler(IApplicationDbContext db)
         var query = db.StockMovements
             .Where(m => m.ArticleId == articleId)
             .OrderBy(m => m.CreatedAt)
-            .Select(m => new StockMovementDto(m.BatchNumber, m.BestBeforeDate, m.QuantityDelta, m.ReceiptId, m.CreatedAt));
+            .Select(m => new StockMovementDto(
+                m.Type, m.BatchNumber, m.BestBeforeDate, m.QuantityDelta, m.ReceiptId, m.IssueId, m.CreatedAt));
 
         var movements = await query.ToListAsync(cancellationToken);
 
