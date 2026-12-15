@@ -1,5 +1,6 @@
 using Warehouse.Application.GoodsReceipts;
 using Warehouse.Application.PurchaseOrders;
+using Warehouse.Application.Stock;
 using Warehouse.Domain.Common;
 using Warehouse.Domain.GoodsReceipts;
 
@@ -20,6 +21,7 @@ public static class ProblemResults
     [
         PurchaseOrderApplicationErrors.NotFoundCode,
         GoodsReceiptApplicationErrors.NotFoundCode,
+        StockApplicationErrors.ArticleNotFoundCode,
     ];
 
     // Turns business errors into a ProblemDetails response. HTTP status codes are decided

@@ -16,6 +16,7 @@ public static class DependencyInjection
         services.AddScoped<CreateGoodsReceiptHandler>();
         services.AddScoped<BookGoodsReceiptHandler>();
         services.AddScoped<GetStockOverviewHandler>();
+        services.AddScoped<GetStockMovementsHandler>();
 
         return services;
     }
