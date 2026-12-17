@@ -289,6 +289,73 @@ namespace Warehouse.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Warehouse.Domain.Reservations.Reservation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ArticleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("article_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_reservations");
+
+                    b.HasIndex("ArticleId", "Status")
+                        .HasDatabaseName("ix_reservations_article_id_status");
+
+                    b.ToTable("reservations", (string)null);
+                });
+
+            modelBuilder.Entity("Warehouse.Domain.Reservations.ReservationLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("BatchNumber")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("batch_number");
+
+                    b.Property<DateOnly>("BestBeforeDate")
+                        .HasColumnType("date")
+                        .HasColumnName("best_before_date");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.Property<Guid>("ReservationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reservation_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_reservation_lines");
+
+                    b.HasIndex("ReservationId", "BatchNumber", "BestBeforeDate")
+                        .IsUnique()
+                        .HasDatabaseName("ix_reservation_lines_reservation_id_batch_number_best_before_d");
+
+                    b.ToTable("reservation_lines", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_reservation_lines_quantity", "quantity > 0");
+                        });
+                });
+
             modelBuilder.Entity("Warehouse.Domain.Stock.StockMovement", b =>
                 {
                     b.Property<Guid>("Id")
@@ -454,6 +521,26 @@ namespace Warehouse.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_purchase_order_lines_purchase_orders_order_id");
                 });
 
+            modelBuilder.Entity("Warehouse.Domain.Reservations.Reservation", b =>
+                {
+                    b.HasOne("Warehouse.Domain.Article", null)
+                        .WithMany()
+                        .HasForeignKey("ArticleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_reservations_articles_article_id");
+                });
+
+            modelBuilder.Entity("Warehouse.Domain.Reservations.ReservationLine", b =>
+                {
+                    b.HasOne("Warehouse.Domain.Reservations.Reservation", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("ReservationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_reservation_lines_reservations_reservation_id");
+                });
+
             modelBuilder.Entity("Warehouse.Domain.Stock.StockMovement", b =>
                 {
                     b.HasOne("Warehouse.Domain.Article", null)
@@ -487,6 +574,11 @@ namespace Warehouse.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("Warehouse.Domain.PurchaseOrders.PurchaseOrder", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("Warehouse.Domain.Reservations.Reservation", b =>
                 {
                     b.Navigation("Lines");
                 });

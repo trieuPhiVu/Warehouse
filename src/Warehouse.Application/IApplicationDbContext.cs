@@ -5,6 +5,7 @@ using Warehouse.Domain;
 using Warehouse.Domain.GoodsIssues;
 using Warehouse.Domain.GoodsReceipts;
 using Warehouse.Domain.PurchaseOrders;
+using Warehouse.Domain.Reservations;
 using Warehouse.Domain.Stock;
 
 namespace Warehouse.Application;
@@ -19,6 +20,7 @@ public interface IApplicationDbContext
     DbSet<GoodsReceipt> GoodsReceipts { get; }
     DbSet<GoodsIssue> GoodsIssues { get; }
     DbSet<StockMovement> StockMovements { get; }
+    DbSet<Reservation> Reservations { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 

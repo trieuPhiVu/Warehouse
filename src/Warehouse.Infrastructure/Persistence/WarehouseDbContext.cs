@@ -8,6 +8,7 @@ using Warehouse.Domain;
 using Warehouse.Domain.GoodsIssues;
 using Warehouse.Domain.GoodsReceipts;
 using Warehouse.Domain.PurchaseOrders;
+using Warehouse.Domain.Reservations;
 using Warehouse.Domain.Stock;
 
 namespace Warehouse.Infrastructure.Persistence;
@@ -20,6 +21,7 @@ public class WarehouseDbContext(DbContextOptions<WarehouseDbContext> options) : 
     public DbSet<GoodsReceipt> GoodsReceipts => Set<GoodsReceipt>();
     public DbSet<GoodsIssue> GoodsIssues => Set<GoodsIssue>();
     public DbSet<StockMovement> StockMovements => Set<StockMovement>();
+    public DbSet<Reservation> Reservations => Set<Reservation>();
 
     public Task<IDbContextTransaction> BeginSerializableTransactionAsync(CancellationToken cancellationToken) =>
         Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
