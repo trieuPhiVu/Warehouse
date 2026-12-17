@@ -6,6 +6,7 @@ using Warehouse.Api.GoodsIssues;
 using Warehouse.Api.GoodsReceipts;
 using Warehouse.Api.Health;
 using Warehouse.Api.PurchaseOrders;
+using Warehouse.Api.Reservations;
 using Warehouse.Api.Stock;
 using Warehouse.Application;
 using Warehouse.Infrastructure;
@@ -46,6 +47,7 @@ app.MapHealthChecks("/health");
 app.MapPurchaseOrderEndpoints();
 app.MapGoodsReceiptEndpoints();
 app.MapGoodsIssueEndpoints();
+app.MapReservationEndpoints();
 app.MapStockEndpoints();
 
 app.Run();

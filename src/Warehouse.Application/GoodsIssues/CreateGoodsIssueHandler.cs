@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 
+using Warehouse.Application.Stock;
 using Warehouse.Domain.Common;
 using Warehouse.Domain.GoodsIssues;
 using Warehouse.Domain.Stock;
@@ -25,16 +26,11 @@ public sealed class CreateGoodsIssueHandler(IApplicationDbContext db, TimeProvid
             .Where(a => articleNumbers.Contains(a.Number))
             .ToListAsync(cancellationToken);
 
-        // Stock per batch = sum of quantity_delta, added up by PostgreSQL (ADR-002).
-        // Batches with nothing left are left out here, like in GET /stock.
+        // Stock per batch = ledger sum (added up by PostgreSQL, ADR-002) minus active
+        // reservations (ADR-006): reserved goods are not issued to anyone else, and FEFO
+        // runs on what is left. Read in the same Serializable transaction as the write.
         var articleIds = articles.Select(a => a.Id).ToList();
-        var stock = await db.StockMovements
-            .Where(m => articleIds.Contains(m.ArticleId))
-            .GroupBy(m => new { m.ArticleId, m.BatchNumber, m.BestBeforeDate })
-            .Where(g => g.Sum(m => m.QuantityDelta) > 0)
-            .Select(g => new StockBatch(
-                g.Key.ArticleId, g.Key.BatchNumber, g.Key.BestBeforeDate, g.Sum(m => m.QuantityDelta)))
-            .ToListAsync(cancellationToken);
+        var stock = await AvailableStock.ForArticlesAsync(db, articleIds, cancellationToken);
 
         var now = clock.GetUtcNow();
         var today = DateOnly.FromDateTime(now.UtcDateTime);

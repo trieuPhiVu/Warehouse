@@ -8,13 +8,16 @@ public sealed record StockArticleDto(
     int Quantity,
     IReadOnlyList<StockBatchDto> Batches);
 
-public sealed record StockBatchDto(string BatchNumber, DateOnly BestBeforeDate, int Quantity);
+// Quantity is what is on the shelf (ledger sum); Available = Quantity - Reserved (ADR-006).
+public sealed record StockBatchDto(
+    string BatchNumber, DateOnly BestBeforeDate, int Quantity, int Reserved, int Available);
 
 // No Result type: reading the stock has no business error, an empty list is a valid answer.
 public sealed class GetStockOverviewHandler(IApplicationDbContext db)
 {
     // One row per batch, as the database returns it.
     private sealed record StockRow(
+        Guid ArticleId,
         string ArticleNumber,
         string ArticleName,
         string BatchNumber,
@@ -27,8 +30,8 @@ public sealed class GetStockOverviewHandler(IApplicationDbContext db)
         // A batch is (article, batch number, best-before date): two dates stay two rows.
         var query = db.StockMovements
             .Join(db.Articles, m => m.ArticleId, a => a.Id,
-                (m, a) => new { a.Number, a.Name, m.BatchNumber, m.BestBeforeDate, m.QuantityDelta })
-            .GroupBy(x => new { x.Number, x.Name, x.BatchNumber, x.BestBeforeDate })
+                (m, a) => new { ArticleId = a.Id, a.Number, a.Name, m.BatchNumber, m.BestBeforeDate, m.QuantityDelta })
+            .GroupBy(x => new { x.ArticleId, x.Number, x.Name, x.BatchNumber, x.BestBeforeDate })
             // "!= 0", not "> 0": a negative batch would be a bug and must stay visible.
             .Where(g => g.Sum(x => x.QuantityDelta) != 0)
             .OrderBy(g => g.Key.Number)
@@ -36,6 +39,7 @@ public sealed class GetStockOverviewHandler(IApplicationDbContext db)
             .ThenBy(g => g.Key.BatchNumber)
             // Sort before this: EF cannot sort by the properties of a record it has just built.
             .Select(g => new StockRow(
+                g.Key.ArticleId,
                 g.Key.Number,
                 g.Key.Name,
                 g.Key.BatchNumber,
@@ -43,6 +47,7 @@ public sealed class GetStockOverviewHandler(IApplicationDbContext db)
                 g.Sum(x => x.QuantityDelta)));
 
         var rows = await query.ToListAsync(cancellationToken);
+        var reserved = await AvailableStock.ReservedAsync(db, null, cancellationToken);
 
         // Only nests the rows under their article. LINQ keeps the order the database chose.
         return rows
@@ -52,7 +57,11 @@ public sealed class GetStockOverviewHandler(IApplicationDbContext db)
                 article.Key.ArticleName,
                 article.Sum(r => r.Quantity),
                 article
-                    .Select(r => new StockBatchDto(r.BatchNumber, r.BestBeforeDate, r.Quantity))
+                    .Select(r =>
+                    {
+                        var held = reserved.GetValueOrDefault(new BatchKey(r.ArticleId, r.BatchNumber, r.BestBeforeDate));
+                        return new StockBatchDto(r.BatchNumber, r.BestBeforeDate, r.Quantity, held, r.Quantity - held);
+                    })
                     .ToList()))
             .ToList();
     }
