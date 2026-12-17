@@ -4,7 +4,7 @@ Backend (.NET 8) für den Wareneingang im Lebensmittel-Großhandel. Lieferschein
 
 > Alle Daten sind erfunden. Das Fachmodell ist stark vereinfacht und ersetzt keine Prozesse der Lebensmittelsicherheit.
 
-Status: im Aufbau. Vorhanden sind der manuelle Wareneingang (Bestellung anlegen, Wareneingang mit Charge und MHD erfassen, buchen, den Bestand ansehen) und der Warenausgang nach FEFO. PDF und LLM sowie Abweichungen folgen.
+Status: im Aufbau. Vorhanden sind der manuelle Wareneingang (Bestellung anlegen, Wareneingang mit Charge und MHD erfassen, buchen, den Bestand ansehen) der Warenausgang nach FEFO und die Reservierung von Ware. PDF und LLM sowie Abweichungen folgen.
 
 ## Starten mit Docker Compose
 Voraussetzung: Docker.
@@ -28,8 +28,10 @@ Ohne Compose startet die Api nur mit der Einstellung `ConnectionStrings__Warehou
 | `GET /purchase-orders/{id}` | Bestellung ansehen |
 | `POST /goods-receipts` | Wareneingang als Entwurf anlegen (je Position Charge und MHD) |
 | `POST /goods-receipts/{id}/book` | Wareneingang buchen; ein zweites Buchen liefert 409 |
-| `GET /stock` | Bestand je Artikel und Charge; Chargen mit Bestand 0 und Entwürfe zählen nicht |
+| `GET /stock` | Bestand je Artikel und Charge mit `quantity`, `reserved` und `available`; Chargen mit Bestand 0 und Entwürfe zählen nicht |
 | `POST /goods-issues` | Warenausgang anlegen und in einem Schritt ausbuchen (FEFO); zu wenig Bestand liefert 409 und es wird nichts geschrieben |
+| `POST /reservations` | Ware eines Artikels reservieren (Charge per FEFO); mehr als verfügbar liefert 409 und es wird nichts geschrieben |
+| `DELETE /reservations/{id}` | Reservierung stornieren (Status `Cancelled`); zweites Stornieren liefert 409, unbekannte Id 404 |
 | `GET /stock/{articleNumber}/movements` | Lagerbewegungen eines Artikels, älteste zuerst, mit `type` (`Receipt` oder `Issue`), `receiptId` und `issueId`; unbekannter Artikel: 404 |
 | `GET /health` | Gesundheitsprüfung |
 
@@ -40,6 +42,13 @@ Der Body ist `{ "customerName": "...", "lines": [{ "articleNumber": "...", "quan
 - Mehrere Zeilen für denselben Artikel werden zusammengezählt, bevor FEFO läuft.
 - Reicht der Bestand für eine Zeile nicht, wird der ganze Beleg abgelehnt (409, Fehlercode `Stock.Insufficient`). Ungültige Eingaben liefern 400 mit `Issue.CustomerRequired`, `Issue.NoLines`, `Issue.InvalidQuantity` oder `Issue.ArticleNotFound`.
 - Bekannte Grenze: Buchen zwei Requests gleichzeitig dieselbe Ware, verliert einer mit einem Datenbankfehler (HTTP 500). Das erneute Versuchen folgt später.
+
+### Reservierung
+Der Body ist `{ "articleNumber": "...", "quantity": 30 }`. Die Antwort ist 201 mit `{ "id": "...", "lines": [{ "batchNumber", "bestBeforeDate", "quantity" }] }` und `Location`; `GET /reservations/{id}` gibt es noch nicht.
+- Eine Reservierung hält Ware eines Artikels und verteilt sie per FEFO auf Chargen. Das Lagerbuch ändert sich nicht (ADR-006).
+- Verfügbar je Charge = Bestand minus aktive Reservierungen. Der Warenausgang und weitere Reservierungen rechnen mit dem verfügbaren Bestand; reservierte Ware geht also nicht an andere Kunden.
+- Reicht die verfügbare Menge nicht, liefert die Api 409 mit `Stock.Insufficient`. Ungültige Eingaben liefern 400 mit `Reservation.InvalidQuantity` oder `Reservation.ArticleNotFound`. Stornieren liefert 204, `Reservation.AlreadyCancelled` (409) oder `Reservation.NotFound` (404).
+- Bekannte Grenzen: Ein Warenausgang verbraucht Reservierungen noch nicht, und eine Reservierung hat keine Frist. Wie beim Warenausgang verliert bei gleichzeitigen Requests einer mit einem Datenbankfehler (HTTP 500); das erneute Versuchen folgt später.
 
 ## Ausprobieren: von der Bestellung zum Warenausgang
 Die Api läuft auf <http://localhost:8080>. Der Lieferant `11111111-0000-0000-0000-000000000001` (Molkerei Weidenhof GmbH) und die Artikel `200101` (Naturjoghurt) und `200301` (Butter) gehören zu den Beispieldaten. Alles lässt sich auch in der Swagger UI klicken; hier dieselben Schritte mit `curl`:
@@ -69,6 +78,14 @@ curl -s localhost:8080/stock/200101/movements
 # 5. Mehr ausbuchen als vorhanden: 409 mit Fehlercode Stock.Insufficient, nichts ändert sich
 curl -s -X POST localhost:8080/goods-issues -H 'Content-Type: application/json' \
   -d '{"customerName":"Gasthaus Zur Linde","lines":[{"articleNumber":"200101","quantity":500}]}'
+
+# 6. Reservieren: 30 Joghurt werden gehalten; reserved steigt, available sinkt, quantity bleibt
+RES=$(curl -s -X POST localhost:8080/reservations -H 'Content-Type: application/json' \
+  -d '{"articleNumber":"200101","quantity":30}' | sed -E 's/.*"id":"([^"]+)".*/\1/')
+curl -s localhost:8080/stock
+
+# 7. Stornieren (204): die 30 sind wieder verfügbar
+curl -s -o /dev/null -w '%{http_code}\n' -X DELETE localhost:8080/reservations/$RES
 ```
 
 ## Entwicklung
