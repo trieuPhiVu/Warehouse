@@ -259,10 +259,11 @@ public sealed class ReservationEndpointTests : StockEndpointTestBase
     private async Task<int> QuantityAsync(string article) =>
         (await StockBatchesAsync(article)).Values.Sum(b => b.GetProperty("quantity").GetInt32());
 
-    private static (int Quantity, int Available, int Reserved) Numbers(JsonElement batch) =>
+    // Same order as the expectations read: on the shelf, held by reservations, still available.
+    private static (int Quantity, int Reserved, int Available) Numbers(JsonElement batch) =>
         (batch.GetProperty("quantity").GetInt32(),
-         batch.GetProperty("available").GetInt32(),
-         batch.GetProperty("reserved").GetInt32());
+         batch.GetProperty("reserved").GetInt32(),
+         batch.GetProperty("available").GetInt32());
 
     private static async Task<string> AssertInsufficientAsync(HttpResponseMessage response)
     {

@@ -1,8 +1,10 @@
 using Warehouse.Application.GoodsReceipts;
 using Warehouse.Application.PurchaseOrders;
+using Warehouse.Application.Reservations;
 using Warehouse.Application.Stock;
 using Warehouse.Domain.Common;
 using Warehouse.Domain.GoodsReceipts;
+using Warehouse.Domain.Reservations;
 using Warehouse.Domain.Stock;
 
 namespace Warehouse.Api;
@@ -15,6 +17,7 @@ public static class ProblemResults
         PurchaseOrderApplicationErrors.DuplicateNumberCode,
         GoodsReceiptErrors.AlreadyBookedCode,
         StockErrors.InsufficientCode,
+        ReservationErrors.AlreadyCancelledCode,
     ];
 
     // Codes for a resource in the URL that does not exist. An unknown order inside the
@@ -24,6 +27,7 @@ public static class ProblemResults
         PurchaseOrderApplicationErrors.NotFoundCode,
         GoodsReceiptApplicationErrors.NotFoundCode,
         StockApplicationErrors.ArticleNotFoundCode,
+        ReservationApplicationErrors.NotFoundCode,
     ];
 
     // Turns business errors into a ProblemDetails response. HTTP status codes are decided
