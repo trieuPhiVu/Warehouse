@@ -1,6 +1,6 @@
 # ADR-006: Reservierung in eigener Tabelle, Charge per FEFO beim Reservieren
 
-Datum: 2026-12-17 · Status: Vorgeschlagen
+Datum: 2026-12-17 · Status: Akzeptiert
 
 ## Kontext
 Reservierte Ware darf nicht an andere Kunden ausgeliefert werden, und der verfügbare Bestand muss je Charge berechnet werden (S08). Das Lagerbuch ist die Wahrheit über die tatsächlich vorhandene Ware (ADR-002). Offen war, wo eine Reservierung steht und an welcher Charge sie hängt.
